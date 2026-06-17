@@ -4,7 +4,8 @@
   "description": "",
   "main": "src/main.js",
   "scripts": {
-    "start": "node src/main.js"
+    "main": "node src/main.js",
+    "start": "npm run main -- hello there --followup"
   },
   "keywords": [],
   "author": "",
