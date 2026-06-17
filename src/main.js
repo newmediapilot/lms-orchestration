@@ -49,10 +49,16 @@ export async function runAll(task) {
   return await run(task, pipeline);
 }
 
-if (require.main === module) {
+if (import.meta.main) {
   (async () => {
-  const prompt = process.argv[2] || 'Build a REST API for notes';
-  const outputs = await runAll(prompt);
+  const prompt = process.argv.slice(2).join(' ') || 'Build a REST API for notes';
+  console.log('Prompt:', prompt);
+  try {
+    const outputs = await runAll(prompt);
+    console.log(outputs);
+  } catch (err) {
+    console.error('Error running orchestration', err);
+  }
   console.log(outputs);
   })();
 }
