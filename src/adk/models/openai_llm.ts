@@ -4,6 +4,7 @@ import type { LlmRequest, LlmResponse } from '@google/adk';
 import { FinishReason } from '@google/genai';
 import type { Content, Part, FunctionDeclaration } from '@google/genai';
 import axios from 'axios';
+import chalk from 'chalk';
 
 interface OpenAIMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
@@ -26,6 +27,15 @@ interface OpenAITool {
   };
 }
 
+function logPretty(label: string, data: unknown, colorFn: (s: string) => string, maxLen = 3000): void {
+  const json = JSON.stringify(data, null, 2);
+  const truncated = json.length > maxLen
+    ? json.slice(0, maxLen) + `\n${chalk.dim('…')}`
+    : json;
+  console.error(colorFn(`\n◆ ${label}`));
+  console.error(truncated);
+}
+
 function convertContentsToMessages(
   contents: Content[],
   systemInstruction?: string,
@@ -37,8 +47,22 @@ function convertContentsToMessages(
   for (const content of contents) {
     if (!content.parts || content.parts.length === 0) continue;
     if (content.role === 'user') {
-      const text = content.parts.map((p) => p.text ?? '').join('');
-      messages.push({ role: 'user', content: text || '' });
+      const functionResponseParts = content.parts.filter(p => p.functionResponse?.name);
+      if (functionResponseParts.length > 0) {
+        for (const part of functionResponseParts) {
+          const response = part.functionResponse!.response ?? {};
+          const contentStr = typeof response === 'string' ? response : JSON.stringify(response);
+          messages.push({
+            role: 'tool',
+            content: contentStr,
+            tool_call_id: `call_${part.functionResponse!.name}`,
+            name: part.functionResponse!.name,
+          });
+        }
+      } else {
+        const text = content.parts.map((p) => p.text ?? '').join('');
+        messages.push({ role: 'user', content: text || '' });
+      }
     } else if (content.role === 'model') {
       const textParts: string[] = [];
       const toolCalls: OpenAIMessage['tool_calls'] = [];
@@ -65,12 +89,14 @@ function convertContentsToMessages(
         msg.tool_calls = toolCalls;
       }
       messages.push(msg);
-    } else if (content.role === 'tool') {
+    } else if (content.role === 'function' || content.role === 'tool') {
       for (const part of content.parts) {
-        if (part.functionResponse) {
+        if (part.functionResponse?.name) {
+          const response = part.functionResponse.response ?? {};
+          const contentStr = typeof response === 'string' ? response : JSON.stringify(response);
           messages.push({
             role: 'tool',
-            content: JSON.stringify(part.functionResponse.response ?? {}),
+            content: contentStr,
             tool_call_id: `call_${part.functionResponse.name}`,
             name: part.functionResponse.name,
           });
@@ -242,7 +268,11 @@ export class OpenAILlm extends BaseLlm {
       requestBody.top_p = llmRequest.config.topP;
     }
 
-    console.error(`[OpenAILlm] POST ${this.baseUrl}/chat/completions`, JSON.stringify({ model: requestBody.model }));
+    logPretty('REQUEST', {
+      model: requestBody.model,
+      messages: requestBody.messages,
+      tools: requestBody.tools,
+    }, chalk.cyan);
     if (stream) {
       yield* this.streamResponse(requestBody, abortSignal);
     } else {
@@ -258,7 +288,17 @@ export class OpenAILlm extends BaseLlm {
           timeout: 300000,
         },
       );
-      yield convertResponseToLlmResponse(response.data);
+      const llmResponse = convertResponseToLlmResponse(response.data);
+      const message = (response.data as any).choices?.[0]?.message;
+      if (message?.tool_calls) {
+        logPretty('TOOL CALLS', message.tool_calls.map((tc: any) => ({
+          name: tc.function.name,
+          args: JSON.parse(tc.function.arguments),
+        })), chalk.yellow);
+      } else if (message?.content) {
+        logPretty('RESPONSE', message.content, chalk.green);
+      }
+      yield llmResponse;
     }
   }
 
