@@ -1,6 +1,7 @@
 import { FunctionTool } from '@google/adk';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { withToolLogging } from '../utils/logger.js';
 
 export const fileTool = new FunctionTool({
   name: 'file',
@@ -18,7 +19,7 @@ export const fileTool = new FunctionTool({
     },
     required: ['action', 'path'],
   } as any,
-  execute: async (input: unknown) => {
+  execute: withToolLogging('file', async (input: unknown) => {
     const { action, path: filePath, content } = input as { action: string; path: string; content?: string };
     const cwd = process.cwd();
     const fullPath = path.resolve(cwd, filePath);
@@ -73,5 +74,5 @@ export const fileTool = new FunctionTool({
     } catch (err) {
       return { error: err instanceof Error ? err.message : String(err), path: filePath };
     }
-  },
+  }),
 });

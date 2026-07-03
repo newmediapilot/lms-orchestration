@@ -1,5 +1,6 @@
 import { FunctionTool } from '@google/adk';
 import * as vm from 'node:vm';
+import { withToolLogging } from '../utils/logger.js';
 
 export const codeEval = new FunctionTool({
   name: 'code_eval',
@@ -12,7 +13,7 @@ export const codeEval = new FunctionTool({
     },
     required: ['code'],
   } as any,
-  execute: (input: unknown) => {
+  execute: withToolLogging('code_eval', (input: unknown) => {
     const { code, timeout = 5000 } = input as { code: string; timeout?: number };
     const logs: string[] = [];
     const sandbox = {
@@ -32,5 +33,5 @@ export const codeEval = new FunctionTool({
     } catch (err) {
       return { error: err instanceof Error ? err.message : String(err), logs: logs.slice(0, 100), success: false };
     }
-  },
+  }),
 });

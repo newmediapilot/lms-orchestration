@@ -1,6 +1,7 @@
 import { FunctionTool } from '@google/adk';
 import * as cheerio from 'cheerio';
 import axios from 'axios';
+import { withToolLogging } from '../utils/logger.js';
 
 export const readUrl = new FunctionTool({
   name: 'read_url',
@@ -13,7 +14,7 @@ export const readUrl = new FunctionTool({
     },
     required: ['url'],
   } as any,
-  execute: async (input: unknown) => {
+  execute: withToolLogging('read_url', async (input: unknown) => {
     const { url, maxLength = 10000 } = input as { url: string; maxLength?: number };
     const { data } = await axios.get(url, {
       headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
@@ -24,5 +25,5 @@ export const readUrl = new FunctionTool({
     const text = $('body').text().replace(/\s+/g, ' ').trim();
     const truncated = text.length > maxLength ? text.slice(0, maxLength) + '...' : text;
     return { url, text: truncated, length: truncated.length };
-  },
+  }),
 });

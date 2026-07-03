@@ -1,4 +1,5 @@
 import { FunctionTool } from '@google/adk';
+import { withToolLogging } from '../utils/logger.js';
 
 const store = new Map<string, string>();
 
@@ -18,7 +19,7 @@ export const memory = new FunctionTool({
     },
     required: ['action'],
   } as any,
-  execute: async (input: unknown) => {
+  execute: withToolLogging('memory', async (input: unknown) => {
     const { action, key, value } = input as { action: string; key?: string; value?: string };
     switch (action) {
       case 'get':
@@ -37,5 +38,5 @@ export const memory = new FunctionTool({
       default:
         return { error: `Unknown action: ${action}. Use get, set, delete, or list.` };
     }
-  },
+  }),
 });

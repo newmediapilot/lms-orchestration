@@ -1,6 +1,7 @@
 import { FunctionTool } from '@google/adk';
 import * as cheerio from 'cheerio';
 import axios from 'axios';
+import { withToolLogging } from '../utils/logger.js';
 
 export const webSearch = new FunctionTool({
   name: 'web_search',
@@ -13,7 +14,7 @@ export const webSearch = new FunctionTool({
     },
     required: ['query'],
   } as any,
-  execute: async (input: unknown) => {
+  execute: withToolLogging('web_search', async (input: unknown) => {
     const { query, count = 5 } = input as { query: string; count?: number };
     const { data } = await axios.get('https://html.duckduckgo.com/html/', {
       params: { q: query },
@@ -29,5 +30,5 @@ export const webSearch = new FunctionTool({
       if (title) results.push({ title, url, snippet });
     });
     return { results };
-  },
+  }),
 });

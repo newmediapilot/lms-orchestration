@@ -1,6 +1,7 @@
 import { FunctionTool } from '@google/adk';
 import { exec } from 'node:child_process';
 import * as path from 'node:path';
+import { withToolLogging } from '../utils/logger.js';
 
 export const shell = new FunctionTool({
   name: 'shell',
@@ -14,7 +15,7 @@ export const shell = new FunctionTool({
     },
     required: ['command'],
   } as any,
-  execute: async (input: unknown) => {
+  execute: withToolLogging('shell', async (input: unknown) => {
     const { command, workdir, timeout = 30000 } = input as { command: string; workdir?: string; timeout?: number };
     return new Promise((resolve) => {
       exec(
@@ -31,5 +32,5 @@ export const shell = new FunctionTool({
         },
       );
     });
-  },
+  }),
 });

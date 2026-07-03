@@ -1,5 +1,6 @@
 import { FunctionTool } from '@google/adk';
 import * as vm from 'node:vm';
+import { withToolLogging } from '../utils/logger.js';
 
 export const calculator = new FunctionTool({
   name: 'calculator',
@@ -11,7 +12,7 @@ export const calculator = new FunctionTool({
     },
     required: ['expression'],
   } as any,
-  execute: async (input: unknown) => {
+  execute: withToolLogging('calculator', async (input: unknown) => {
     const { expression } = input as { expression: string };
     const sandbox = { Math, result: undefined, error: undefined as string | undefined };
     const context = vm.createContext(sandbox);
@@ -21,5 +22,5 @@ export const calculator = new FunctionTool({
     } catch (err) {
       return { expression, error: err instanceof Error ? err.message : String(err) };
     }
-  },
+  }),
 });

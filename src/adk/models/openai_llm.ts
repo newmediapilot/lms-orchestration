@@ -5,6 +5,7 @@ import { FinishReason } from '@google/genai';
 import type { Content, Part, FunctionDeclaration } from '@google/genai';
 import axios from 'axios';
 import chalk from 'chalk';
+import { logger } from '../utils/logger.js';
 
 interface OpenAIMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
@@ -25,15 +26,6 @@ interface OpenAITool {
     description?: string;
     parameters?: Record<string, unknown>;
   };
-}
-
-function logPretty(label: string, data: unknown, colorFn: (s: string) => string, maxLen = 3000): void {
-  const json = JSON.stringify(data, null, 2);
-  const truncated = json.length > maxLen
-    ? json.slice(0, maxLen) + `\n${chalk.dim('…')}`
-    : json;
-  console.error(colorFn(`\n◆ ${label}`));
-  console.error(truncated);
 }
 
 function convertContentsToMessages(
@@ -206,6 +198,22 @@ function mapFinishReason(fr?: string): FinishReason | undefined {
   }
 }
 
+interface AccumulatedToolCall {
+  index: number;
+  id: string;
+  name: string;
+  arguments: string;
+}
+
+function buildToolCallParts(accumulated: AccumulatedToolCall[]): Part[] {
+  return accumulated.map((tc) => ({
+    functionCall: {
+      name: tc.name,
+      args: tc.arguments ? JSON.parse(tc.arguments) : {},
+    },
+  }));
+}
+
 export class OpenAILlm extends BaseLlm {
   static readonly supportedModels: Array<string | RegExp> = [
     /openai\/.*/,
@@ -268,11 +276,8 @@ export class OpenAILlm extends BaseLlm {
       requestBody.top_p = llmRequest.config.topP;
     }
 
-    logPretty('REQUEST', {
-      model: requestBody.model,
-      messages: requestBody.messages,
-      tools: requestBody.tools,
-    }, chalk.cyan);
+    logger.spinner('Thinking...');
+
     if (stream) {
       yield* this.streamResponse(requestBody, abortSignal);
     } else {
@@ -288,16 +293,8 @@ export class OpenAILlm extends BaseLlm {
           timeout: 300000,
         },
       );
+      logger.stop();
       const llmResponse = convertResponseToLlmResponse(response.data);
-      const message = (response.data as any).choices?.[0]?.message;
-      if (message?.tool_calls) {
-        logPretty('TOOL CALLS', message.tool_calls.map((tc: any) => ({
-          name: tc.function.name,
-          args: JSON.parse(tc.function.arguments),
-        })), chalk.yellow);
-      } else if (message?.content) {
-        logPretty('RESPONSE', message.content, chalk.green);
-      }
       yield llmResponse;
     }
   }
@@ -321,7 +318,11 @@ export class OpenAILlm extends BaseLlm {
     );
 
     const stream = response.data as AsyncIterable<Buffer>;
-    let currentContent = '';
+    let currentText = '';
+    const toolCallsAcc: AccumulatedToolCall[] = [];
+    let reasoningText = '';
+    let hasContent = false;
+    let hasReasoning = false;
 
     for await (const chunk of stream) {
       const lines = chunk.toString('utf-8').split('\n');
@@ -332,14 +333,62 @@ export class OpenAILlm extends BaseLlm {
         try {
           const parsed = JSON.parse(jsonStr);
           const delta = parsed.choices?.[0]?.delta;
-          if (!delta) continue;
+          if (!delta) {
+            continue;
+          }
+
+          const reasoning = delta.reasoning ?? delta.reasoning_content as string | undefined;
+          if (reasoning) {
+            if (!hasReasoning) {
+              logger.stop();
+              logger.section('Thinking');
+              hasReasoning = true;
+            }
+            const newPart = reasoning.slice(reasoningText.length);
+            if (newPart) {
+              logger.write(newPart, chalk.dim);
+            }
+            reasoningText = reasoning;
+            continue;
+          }
+
+          if (reasoningText && !reasoning) {
+            reasoningText = '';
+          }
+
           const text = delta.content ?? '';
           if (text) {
-            currentContent += text;
+            if (!hasContent) {
+              logger.stop();
+              logger.section('Response', logger['colors'].model);
+              hasContent = true;
+            }
+            currentText += text;
             yield {
-              content: { role: 'model', parts: [{ text: currentContent }] },
+              content: { role: 'model', parts: [{ text: currentText }] },
               partial: true,
             };
+          }
+
+          const tcs = delta.tool_calls as Array<{
+            index: number;
+            id?: string;
+            type?: string;
+            function?: { name?: string; arguments?: string };
+          }> | undefined;
+
+          if (tcs) {
+            logger.stop();
+            for (const tc of tcs) {
+              let acc = toolCallsAcc.find((a) => a.index === tc.index);
+              if (!acc) {
+                acc = { index: tc.index, id: '', name: '', arguments: '' };
+                toolCallsAcc.push(acc);
+              }
+              if (tc.id) acc.id = tc.id;
+              if (tc.function?.name) acc.name = tc.function.name;
+              if (tc.function?.arguments) acc.arguments += tc.function.arguments;
+            }
           }
         } catch {
           // skip parse errors
@@ -347,13 +396,33 @@ export class OpenAILlm extends BaseLlm {
       }
     }
 
-    yield {
-      content: {
-        role: 'model',
-        parts: currentContent ? [{ text: currentContent }] : [],
-      },
-      turnComplete: true,
-    };
+    logger.stop();
+
+    if (toolCallsAcc.length > 0) {
+      yield {
+        content: {
+          role: 'model',
+          parts: buildToolCallParts(toolCallsAcc),
+        },
+        turnComplete: true,
+      };
+    } else if (currentText) {
+      yield {
+        content: {
+          role: 'model',
+          parts: [{ text: currentText }],
+        },
+        turnComplete: true,
+      };
+    } else {
+      yield {
+        content: {
+          role: 'model',
+          parts: [],
+        },
+        turnComplete: true,
+      };
+    }
   }
 
   async connect(_llmRequest: LlmRequest): Promise<BaseLlmConnection> {
