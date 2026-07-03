@@ -4,7 +4,7 @@
   "description": "",
   "main": "src/main.js",
   "scripts": {
-    "start": "adk run src/adk/agent.ts",
+    "start": "tsx src/main.ts",
     "adk:run": "adk run src/adk/agent.ts",
     "adk:web": "adk web",
     "typecheck": "tsc --noEmit"
@@ -20,6 +20,7 @@
     "chalk": "5.6.2",
     "cheerio": "1.2.0",
     "dotenv": "^16.0.0",
+    "tsx": "4.22.5",
     "typescript": "6.0.3"
   }
 }
