@@ -12,6 +12,7 @@ import {
 } from '@google/adk';
 import { rootAgent } from './adk/agent.js';
 import { logger } from './adk/utils/logger.js';
+import { renderMd } from './adk/utils/md.js';
 
 function resolveColor(key: string, fallback: string): (s: string) => string {
   const name = process.env[key] ?? fallback;
@@ -67,8 +68,9 @@ async function main() {
 
       const author = event.author ?? 'system';
       const color = author === 'user' ? colors.user : colors.model;
+      const output = author === 'user' ? text : renderMd(text);
       logger.stop();
-      console.error(color(`\n[${author}]: ${text}`));
+      console.error(color(`\n[${author}]: ${output}`));
     }
   }
 
