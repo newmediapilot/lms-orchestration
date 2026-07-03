@@ -24,7 +24,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "prestart": "node scripts/init-lms-orchestration.js",
+    "prestart": "node scripts/init-lms-orchestration.cjs",
     "build": "tsc",
     "start": "tsx src/main.ts",
     "dev": "tsx watch src/main.ts",

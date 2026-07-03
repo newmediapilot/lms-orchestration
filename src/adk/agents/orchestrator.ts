@@ -35,7 +35,8 @@ Example usage: {\"query\":\"July 2 2026 FIFA match results\",\"count\":5}
 8. **memory** - Persistent key-value store across the conversation (remember facts, preferences, notes)
 9. **code_eval** - Execute JavaScript code in a sandboxed VM (calculations, data transforms, testing)
 10. **calculator** - Evaluate mathematical expressions accurately (use instead of guessing numbers)
-11. **report_ram** - Report system RAM usage. Returns total, used, and free memory in bytes. GPU memory is not reported.
+  11. **report_ram** - Report system RAM usage. Returns total, used, and free memory in bytes. GPU memory is not reported.
+  12. **git_log** - Retrieve recent git commits from the repo. Example usage: {"last":5}
 
 When handling a request:
 1. Understand what the user needs
