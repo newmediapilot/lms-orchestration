@@ -1,6 +1,6 @@
 # LMS Orchestration
 
-> GPT-powered agent orchestration via Google ADK (TypeScript) with shell, web search, file I/O, and code evaluation tools. Runs on a single local model via an OpenAI-compatible API.
+> GPT agent orchestration via Google ADK with shell, web search, file I/O, and code evaluation tools. Runs on local model via OpenAI-compatible API.
 
 ---
 
@@ -8,11 +8,30 @@
 
 ---
 
+## Installation
+
+```bash
+npm install @newmediapilot/lms-orchestration
+```
+
+### CLI usage
+
+```bash
+npx lms-orchestrate
+```
+
+### Programmatic usage
+
+```typescript
+import { rootAgent, orchestrator, researcher, creative, technician } from '@newmediapilot/lms-orchestration';
+import { webSearch, readUrl, shell, fileTool, memory, codeEval, calculator } from '@newmediapilot/lms-orchestration';
+import { OpenAILlm, logger } from '@newmediapilot/lms-orchestration';
+```
 
 You will need [LM Studio](https://lmstudio.ai/download) with `openai/gpt-oss-20b` running over `http://localhost:9000/v1`.
 These are all configurable via LM Studio.
 
-## Setup
+## Development
 
 ```powershell
 npm install
@@ -25,6 +44,21 @@ Configure `.env`:
 OPENAI_BASE_URL=http://localhost:9000/v1
 OPENAI_API_KEY=not-needed
 GPT_MODEL=openai/gpt-oss-20b
+```
+
+## Build
+
+```bash
+npm run build     # Compile TypeScript to dist/
+npm run typecheck # Type-check without emitting
+```
+
+## Publishing
+
+```bash
+npm login
+npm run build
+npm publish
 ```
 
 ## Tools
