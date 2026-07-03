@@ -1,11 +1,10 @@
 import { FunctionTool } from '@google/adk';
-import * as cheerio from 'cheerio';
-import axios from 'axios';
 import { withToolLogging } from '../utils/logger.js';
+import { newPage } from '../utils/browser.js';
 
 export const webSearch = new FunctionTool({
   name: 'web_search',
-  description: 'Search the web for current information using DuckDuckGo. Returns titles, URLs, and snippets.',
+  description: 'Search the web for current information using Bing. Returns titles, URLs, and snippets.',
   parameters: {
     type: 'object',
     properties: {
@@ -16,19 +15,40 @@ export const webSearch = new FunctionTool({
   } as any,
   execute: withToolLogging('web_search', async (input: unknown) => {
     const { query, count = 5 } = input as { query: string; count?: number };
-    const { data } = await axios.get('https://html.duckduckgo.com/html/', {
-      params: { q: query },
-      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-    });
-    const $ = cheerio.load(data);
-    const results: { title: string; url: string; snippet: string }[] = [];
-    $('.result').each((_, el) => {
-      if (results.length >= count) return false;
-      const title = $(el).find('.result__title').text().trim();
-      const url = $(el).find('.result__url').attr('href') ?? '';
-      const snippet = $(el).find('.result__snippet').text().trim();
-      if (title) results.push({ title, url, snippet });
-    });
-    return { results };
+    const page = await newPage();
+    try {
+      await page.goto(`https://www.bing.com/search?q=${encodeURIComponent(query)}`, {
+        waitUntil: 'domcontentloaded',
+        timeout: 20000,
+      });
+      const results = await page.evaluate((maxCount) => {
+        const items: { title: string; url: string; snippet: string }[] = [];
+        const els = document.querySelectorAll('.b_algo');
+        for (const el of els) {
+          if (items.length >= maxCount) break;
+          const a = el.querySelector('h2 a') as HTMLAnchorElement | null;
+          const title = a?.textContent?.trim() ?? '';
+          const url = a?.href ?? '';
+          const snippet = el.querySelector('.b_caption p')?.textContent?.trim() ?? '';
+          if (title) items.push({ title, url, snippet });
+        }
+        return items;
+      }, count);
+      const resolvedResults = results.map(item => {
+  let finalUrl = item.url;
+  const match = finalUrl.match(/u=([^&]+)/i);
+  if (match) {
+    try {
+      finalUrl = Buffer.from(match[1], 'base64').toString('utf-8');
+    } catch {
+      // leave as is if decoding fails
+    }
+  }
+  return { ...item, url: finalUrl };
+});
+return { results: resolvedResults };
+    } finally {
+      await page.close();
+    }
   }),
 });
