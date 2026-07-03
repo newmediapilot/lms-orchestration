@@ -1,12 +1,13 @@
 # LMS Orchestration
 
----
-
-![LMS Orchestration](img.png)
-
----
-
 > GPT-powered agent orchestration via Google ADK (TypeScript) with shell, web search, file I/O, and code evaluation tools. Runs on a single local model via an OpenAI-compatible API.
+
+---
+
+<img src="img.png" style="border:1px dashed white; padding: 1rem">
+
+---
+
 
 You will need [LM Studio](https://lmstudio.ai/download) with `openai/gpt-oss-20b` running over `http://localhost:9000/v1`.
 These are all configurable via LM Studio.
