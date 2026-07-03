@@ -27,6 +27,7 @@
     "prestart": "node scripts/init-lms-orchestration.cjs",
     "build": "tsc",
     "start": "tsx src/main.ts",
+    "gitlist": "git -C node_modules/.lms-orchestration log -n 100 --pretty=format:\"%H | %s\"", 
     "dev": "tsx watch src/main.ts",
     "adk:run": "adk run src/adk/agent.ts",
     "postinstall": "npx playwright install chromium",

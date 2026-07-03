@@ -64,3 +64,20 @@ npm publish
 | `memory`     | Persistent key-value store across conversation      |
 | `code_eval`  | Run JavaScript in a sandboxed VM                    |
 | `calculator` | Accurate math expression evaluation                 |
+
+## Scripts
+
+| Script | Description |
+|--------|-------------|
+| `prestart` | Initializes the repository or recovers from history. |
+| `build` | Compile TypeScript to the `dist/` folder. |
+| `start` | Launches the orchestrator. |
+| `gitlist` | List the last 100 git commits of the repository. |
+| `dev` | Run the orchestrator with hot-reload. |
+| `adk:run` | Execute ADK agents from the SDK. |
+| `postinstall` | Install Playwright dependencies. |
+| `adk:web` | Launch ADK web interface. |
+| `typecheck` | Type‑check the project without emitting. |
+| `prepack` | Build before publishing the bundle. |
+| `prepublishOnly` | Type‑check only before publishing. |
+| `publish` | Build the package and publish it to npm.
