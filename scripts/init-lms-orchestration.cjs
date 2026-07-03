@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
-const repoDir = path.join(process.cwd(), 'node_modules', '.lms-orchestration');
+const repoDir = path.join(process.cwd(), '.lms-orchestration');
 const historyDir = path.join(process.cwd(), 'history');
 
 function createRepo() {
@@ -29,7 +29,7 @@ function recoverFromHistory() {
   if (fs.existsSync(repoDir)) {
     fs.rmdirSync(repoDir, { recursive: true });
   }
-  execSync(`tar -xf ${archive} -C node_modules`, { stdio: 'inherit' });
+  execSync(`tar -xf ${archive} -C .`, { stdio: 'inherit' });
   return true;
 }
 
