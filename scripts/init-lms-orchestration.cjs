@@ -13,7 +13,10 @@ function createRepo() {
   // Ensure .gitkeep exists
   const gitkeepPath = path.join(repoDir, '.gitkeep');
   fs.writeFileSync(gitkeepPath, '');
-  execSync(`git add .gitkeep && git commit -m "initial commit"`, { cwd: repoDir, stdio: 'inherit' });
+    execSync('git add .gitkeep', { cwd: repoDir, stdio: 'inherit' });
+    try {
+      execSync('git commit -m "initial commit"', { cwd: repoDir, stdio: 'inherit' });
+    } catch (e) {}
 }
 
 function recoverFromHistory() {
