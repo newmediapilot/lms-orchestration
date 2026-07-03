@@ -20,14 +20,6 @@ npm install @newmediapilot/lms-orchestration
 npx lms-orchestrate
 ```
 
-### Programmatic usage
-
-```typescript
-import { rootAgent, orchestrator, researcher, creative, technician } from '@newmediapilot/lms-orchestration';
-import { webSearch, readUrl, shell, fileTool, memory, codeEval, calculator } from '@newmediapilot/lms-orchestration';
-import { OpenAILlm, logger } from '@newmediapilot/lms-orchestration';
-```
-
 You will need [LM Studio](https://lmstudio.ai/download) with `openai/gpt-oss-20b` running over `http://localhost:9000/v1`.
 These are all configurable via LM Studio.
 
