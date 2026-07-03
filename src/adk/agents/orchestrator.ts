@@ -9,12 +9,13 @@ import { memory } from '../tools/memory.js';
 import { codeEval } from '../tools/code_eval.js';
 import { fileTool } from '../tools/file_tool.js';
 import { calculator } from '../tools/calculator.js';
+import { reportRam } from '../tools/report_ram.js';
+import { gitLog } from '../tools/git_log.js';
 
 export const orchestrator = new LlmAgent({
   name: 'orchestrator',
   model: process.env['GPT_MODEL'] ?? 'openai/gpt-oss-20b',
-  description:
-    'Main orchestrator that coordinates work across specialized agents and tools.',
+  description: 'Main orchestrator that coordinates work across specialized agents and tools.',
   instruction: `You are the Orchestrator, the central coordinator powered by GPT.
 Your role is to analyze user requests and delegate tasks to the right agents and tools.
 
@@ -27,12 +28,14 @@ Your role is to analyze user requests and delegate tasks to the right agents and
 **Utility Tools** (direct tools at your disposal):
 
 4. **web_search** - Search DuckDuckGo for current information (news, facts, data)
+Example usage: {\"query\":\"July 2 2026 FIFA match results\",\"count\":5}
 5. **read_url** - Fetch and read the text content of a URL (articles, docs, APIs)
 6. **shell** - Execute shell commands for file ops, data processing, running scripts
 7. **file** - Read, write, append, list directories, or get file metadata (all paths relative to project root)
 8. **memory** - Persistent key-value store across the conversation (remember facts, preferences, notes)
 9. **code_eval** - Execute JavaScript code in a sandboxed VM (calculations, data transforms, testing)
 10. **calculator** - Evaluate mathematical expressions accurately (use instead of guessing numbers)
+11. **report_ram** - Report system RAM usage. Returns total, used, and free memory in bytes. GPU memory is not reported.
 
 When handling a request:
 1. Understand what the user needs
@@ -52,5 +55,7 @@ Always provide a complete, well-organized final response.`,
     memory,
     codeEval,
     calculator,
+    reportRam,
+    gitLog,
   ],
 });

@@ -13,6 +13,10 @@ import {
 import { rootAgent } from './adk/agent.js';
 import { logger } from './adk/utils/logger.js';
 import { renderMd } from './adk/utils/md.js';
+import * as os from 'node:os';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { execSync } from 'node:child_process';
 
 function resolveColor(key: string, fallback: string): (s: string) => string {
   const name = process.env[key] ?? fallback;
@@ -70,14 +74,41 @@ async function main() {
       const color = author === 'user' ? colors.user : colors.model;
       const output = author === 'user' ? text : renderMd(text);
       logger.stop();
-      console.error(color(`\n[${author}]: ${output}`));
+             console.error(color(`\n[${author}]: ${output}`));
+       const totalMemory = os.totalmem();
+       const freeMemory = os.freemem();
+       const usedMemory = totalMemory - freeMemory;
+       console.error(chalk.bgWhite.black(`Memory: ${(usedMemory / 1024 / 1024).toFixed(1)} MB (${(usedMemory / totalMemory * 100).toFixed(1)}%) used, ${(freeMemory / 1024 / 1024).toFixed(1)} MB (${(freeMemory / totalMemory * 100).toFixed(1)}%) free of ${(totalMemory / 1024 / 1024).toFixed(1)} MB total`));
     }
   }
 
   rl.close();
 }
+ 
+process.on('SIGINT', async () => {
+  console.error('Gracefully shutting down...');
+  const repoDir = path.join(process.cwd(), 'node_modules', '.lms-orchestration');
+  if (fs.existsSync(repoDir)) {
+    try {
+      execSync('git add .', { cwd: repoDir, stdio: 'inherit' });
+      execSync('git commit -m "agent deactivated"', { cwd: repoDir, stdio: 'inherit' });
+    } catch (e) {
+      // ignore errors if no changes
+    }
+    const ts = new Date().toISOString().replace(/[:.]/g, '-');
+    const historyDir = path.join(process.cwd(), 'history');
+    fs.mkdirSync(historyDir, { recursive: true });
+    const archiveName = `lms-orchestration-${ts}.tar`;
+    const archivePath = path.join(historyDir, archiveName);
+    execSync(`tar -c -f ${archivePath} -C ${repoDir} .`, { cwd: repoDir, stdio: 'inherit' });
+    console.error(`Archived repository to ${archivePath}`);
+    fs.rmdirSync(repoDir, { recursive: true });
+  }
+  process.exit(0);
+});
 
 main().catch(err => {
+
   logger.error(err instanceof Error ? err.message : String(err));
   process.exit(1);
 });
