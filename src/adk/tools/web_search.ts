@@ -34,18 +34,7 @@ export const webSearch = new FunctionTool({
         }
         return items;
       }, count);
-      const resolvedResults = results.map(item => {
-  let finalUrl = item.url;
-  const match = finalUrl.match(/u=([^&]+)/i);
-  if (match) {
-    try {
-      finalUrl = Buffer.from(match[1], 'base64').toString('utf-8');
-    } catch {
-      // leave as is if decoding fails
-    }
-  }
-  return { ...item, url: finalUrl };
-});
+      const resolvedResults = results;
 return { results: resolvedResults };
     } finally {
       await page.close();

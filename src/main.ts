@@ -14,10 +14,36 @@ import { rootAgent } from './adk/agent.js';
 import { logger } from './adk/utils/logger.js';
 import { renderMd } from './adk/utils/md.js';
 import * as os from 'node:os';
+
+const repoDir = path.join(process.cwd(), 'node_modules', '.lms-orchestration');
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execSync } from 'node:child_process';
 
+const MAX_GIT_BODY_BYTES = 1024 * 1024; // 1 MiB
+function commitMessage(prefix: string, fullText: string) {
+  if (!fs.existsSync(repoDir)) return;
+  let body = fullText || '';
+  if (body.length > MAX_GIT_BODY_BYTES) {
+    body = body.slice(0, MAX_GIT_BODY_BYTES - 20) + ' [TRUNCATED]';
+  }
+  const truncSubject = body.replace(/\s+/g, ' ').trim().slice(0, 60) || 'No content';
+  const subject = `${prefix} ${truncSubject}`;
+  const commitMeta = {
+    timestamp: new Date().toISOString(),
+    message: body,
+  };
+  const bodyFile = path.join(repoDir, '.git-commit-body.tmp');
+  try {
+    fs.writeFileSync(bodyFile, JSON.stringify(commitMeta));
+    execSync('git add .', { cwd: repoDir, stdio: 'inherit' });
+    execSync(`git commit -m "${subject}" -F "${bodyFile}"`, { cwd: repoDir, stdio: 'inherit' });
+  } catch (_) {
+    // ignore git errors – e.g., nothing to commit
+  } finally {
+    if (fs.existsSync(bodyFile)) fs.rmSync(bodyFile);
+  }
+}
 function resolveColor(key: string, fallback: string): (s: string) => string {
   const name = process.env[key] ?? fallback;
   const c = (chalk as any)[name];
@@ -54,6 +80,7 @@ async function main() {
     const input = await rl.question(colors.user('\n[user]: '));
     if (!input.trim()) continue;
     if (input === 'exit' || input === 'quit') break;
+    commitMessage('[user]', input);
 
     for await (const event of runner.runAsync({
       userId: session.userId,
@@ -74,6 +101,7 @@ async function main() {
       const color = author === 'user' ? colors.user : colors.model;
       const output = author === 'user' ? text : renderMd(text);
       logger.stop();
+    commitMessage('[orchestrator]', output);
              console.error(color(`\n[${author}]: ${output}`));
        const totalMemory = os.totalmem();
        const freeMemory = os.freemem();
@@ -87,7 +115,11 @@ async function main() {
  
 process.on('SIGINT', async () => {
   console.error('Gracefully shutting down...');
-  const repoDir = path.join(process.cwd(), 'node_modules', '.lms-orchestration');
+const repoDir = path.join(process.cwd(), 'node_modules', '.lms-orchestration');
+
+const MAX_GIT_BODY_BYTES = 1024 * 1024; // 1 MiB
+
+
   if (fs.existsSync(repoDir)) {
     try {
       execSync('git add .', { cwd: repoDir, stdio: 'inherit' });
