@@ -1,76 +1,33 @@
 # LMS Orchestration
 
-Multi-agent orchestration powered by **Google ADK (TypeScript)** — a GPT orchestrator routes your requests to three GPT specialist workers (research, creative, technical). All agents run on a single local GPT instance via an OpenAI-compatible API server.
-(research, creative, technical).
+> GPT-powered agent orchestration via Google ADK (TypeScript) with shell, web search, file I/O, and code evaluation tools. Runs on a single local model via an OpenAI-compatible API.
 
-All models run locally via an OpenAI-compatible API server.
-In my case it was LM Studio.
-
-## Architecture
-
-```
-User Request
-    │
-    ▼
-┌─────────────────────┐
-│  GPT Orchestrator   │  ← openai/gpt-oss-20b
-│  (LlmAgent)         │     Analyzes, delegates, synthesizes
-└────┬────────────┬───┘
-     │            │
-     ▼            ▼            ▼
-┌──────────┐ ┌──────────┐ ┌──────────┐
-│Researcher│ │ Creative │ │Technician│  ← all openai/gpt-oss-20b
-│   GPT    │ │   GPT    │ │   GPT    │
-└──────────┘ └──────────┘ └──────────┘
-```
-
-## Model Setup
-
-| Agent          | Model                | `.env` var   |
-|----------------|----------------------|--------------|
-| `orchestrator` | `openai/gpt-oss-20b` | `GPT_MODEL`  |
-| `researcher`   | `openai/gpt-oss-20b` | `GPT_MODEL`  |
-| `creative`     | `openai/gpt-oss-20b` | `GPT_MODEL`  |
-| `technician`   | `openai/gpt-oss-20b` | `GPT_MODEL`  |
-
-## Requirements
-
-- Node.js >= 18 (ESM)
-- LM Studio (or any OpenAI-compatible local server)
-- Model loaded: `openai/gpt-oss-20b` (single instance, all agents use it)
+You will need [LM Studio](https://lmstudio.ai/download) with `openai/gpt-oss-20b` running over `http://localhost:9000/v1`.
+These are all configurable via LM Studio.
 
 ## Setup
 
 ```powershell
-# 1. Install dependencies
 npm install
-
-# 2. Start LM Studio and load the models
-#    - Open LM Studio > Local Inference Server
-#    - Load openai/gpt-oss-20b and nvidia/nemotron-3-nano-4b
-#    - Start the server (default: http://localhost:9000)
-
-# 3. Verify .env matches your server
-type .env
-# OPENAI_BASE_URL=http://localhost:9000/v1
-# OPENAI_API_KEY=not-needed
-# GPT_MODEL=openai/gpt-oss-20b
+npm start
 ```
 
-## Usage
+Configure `.env`:
 
-### Start
-
-```powershell
-# Shell chat
-npx adk run src/adk/agent.ts
-
-# Web UI
-npx adk web
+```
+OPENAI_BASE_URL=http://localhost:9000/v1
+OPENAI_API_KEY=not-needed
+GPT_MODEL=openai/gpt-oss-20b
 ```
 
-### Shutdown
+## Tools
 
-- CLI chat: Ctrl+C
-- Web UI: Ctrl+C in the terminal running `adk web`
-- LM Studio: Stop the local inference server in the app
+| Tool         | What it does                                        |
+|--------------|-----------------------------------------------------|
+| `web_search` | DuckDuckGo search for current information           |
+| `read_url`   | Fetch and extract text from any URL                 |
+| `shell`      | Execute shell commands                              |
+| `file`       | Read, write, append, list directories, get metadata |
+| `memory`     | Persistent key-value store across conversation      |
+| `code_eval`  | Run JavaScript in a sandboxed VM                    |
+| `calculator` | Accurate math expression evaluation                 |
